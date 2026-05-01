@@ -1,0 +1,160 @@
+# ============================================
+# 基于深度学习的X光片肺炎检测系统配置文件
+# ============================================
+
+# 项目基本配置
+project:
+  name: "Pneumonia Detection"
+  version: "1.0.0"
+  seed: 42
+
+# 数据配置
+data:
+  # 数据集路径（使用 ZhangLabData: Chest X-Ray 数据集）
+  train_dir: "../zhanglabdata-chest-xray-DatasetNinja/train/img"
+  test_dir: "../zhanglabdata-chest-xray-DatasetNinja/test/img"
+  val_split: 0.2  # 从训练集中划分验证集的比例
+  
+  # 分类模式: "binary" (正常/肺炎) 或 "ternary" (正常/细菌/病毒)
+  classification_mode: "binary"
+  
+  # 类别映射
+  binary_classes:
+    NORMAL: 0
+    PNEUMONIA: 1  # 包含 BACTERIA 和 VIRUS
+  
+  ternary_classes:
+    NORMAL: 0
+    BACTERIA: 1
+    VIRUS: 2
+  
+  # 图像配置
+  image_size: 224
+  num_workers: 4
+  pin_memory: true
+
+# 数据增强配置
+augmentation:
+  # 训练时增强
+  train:
+    random_resized_crop:
+      size: 224
+      scale: [0.8, 1.0]
+    horizontal_flip: 0.5
+    rotation: 15
+    color_jitter:
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.1
+      hue: 0.1
+    random_erasing: 0.1  # CutOut概率
+    normalize:
+      mean: [0.485, 0.456, 0.406]
+      std: [0.229, 0.224, 0.225]
+  
+  # 测试/验证时增强
+  test:
+    resize: 256
+    center_crop: 224
+    normalize:
+      mean: [0.485, 0.456, 0.406]
+      std: [0.229, 0.224, 0.225]
+
+# 模型配置
+model:
+  # 可选模型: resnet50, vgg16, densenet121, efficientnet_b0, vit_base, swin_tiny
+  name: "resnet50"
+  pretrained: true
+  freeze_backbone: false
+  dropout: 0.3
+
+# 训练配置
+training:
+  batch_size: 64
+  epochs: 50
+  
+  # 优化器配置
+  optimizer:
+    name: "adamw"
+    lr: 0.0001
+    weight_decay: 0.01
+    betas: [0.9, 0.999]
+  
+  # 学习率调度器
+  scheduler:
+    name: "warmup_cosine"  # warmup_cosine, cosine, step, plateau
+    T_max: 50
+    eta_min: 0.000001
+    warmup_epochs: 3
+    # step调度器参数
+    step_size: 10
+    gamma: 0.1
+    # plateau调度器参数
+    patience: 5
+    factor: 0.5
+  
+  # 早停配置
+  early_stopping:
+    enabled: true
+    patience: 10
+    min_delta: 0.001
+    monitor: "val_loss"  # val_loss 或 val_acc
+  
+  # EMA 权重平均衰减系数（用于验证时平滑曲线）
+  ema_decay: 0.999
+
+  # 损失函数
+  loss:
+    name: "cross_entropy"  # cross_entropy, focal
+    label_smoothing: 0.1
+    # Focal Loss参数
+    focal_alpha: 1.0
+    focal_gamma: 2.0
+  
+  # 类别不平衡处理
+  class_balance:
+    weighted_sampler: true
+    class_weights: null  # 自动计算或手动指定 [1.0, 2.0, 2.0]
+
+# 评估配置
+evaluation:
+  metrics:
+    - accuracy
+    - precision
+    - recall
+    - f1
+    - auc
+  average: "macro"  # macro, micro, weighted
+
+# 可视化配置
+visualization:
+  save_dir: "./outputs/figures"
+  dpi: 300
+  figsize: [10, 8]
+  
+  # Grad-CAM配置
+  gradcam:
+    enabled: true
+    target_layers:
+      resnet50: "layer4"
+      vgg16: "features.28"
+      densenet121: "features.denseblock4"
+      efficientnet_b0: "features.8"
+      vit_base: "blocks.11.norm1"
+      swin_tiny: "layers.3.blocks.1.norm1"
+
+# 输出配置
+output:
+  checkpoint_dir: "./outputs/checkpoints"
+  log_dir: "./outputs/logs"
+  figure_dir: "./outputs/figures"
+  save_best_only: true
+  save_frequency: 5  # 每n个epoch保存一次
+
+# Web应用配置
+web:
+  title: "X光肺炎检测系统"
+  description: "基于深度学习的胸部X光片肺炎智能诊断系统"
+  default_model: "resnet50"
+  enable_gradcam: true
+  max_file_size: 10  # MB

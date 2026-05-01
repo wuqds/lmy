@@ -1,0 +1,32 @@
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 模型权重（体积过大）
+*.pth
+*.pt
+*.ckpt
+
+# 数据集（本地大文件，算力平台单独挂载）
+zhanglabdata-chest-xray-DatasetNinja/
+
+# TensorBoard 日志
+pneumonia_detection/outputs/logs/
+
+# 生成的图片
+pneumonia_detection/outputs/figures/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
